@@ -1,4 +1,4 @@
-const initialObservations = [
+const fallbackObservations = [
   {
     id: 1,
     plant: "Busuioc",
@@ -25,10 +25,25 @@ const initialObservations = [
   }
 ];
 
-const resources = [
-  { title: "Fiziologia plantelor - notite de curs", type: "PDF", link: "#" },
-  { title: "Ghid rapid de udare", type: "fisa", link: "#" },
-  { title: "Calendar de repicare 2024", type: "tabel", link: "#" }
+const fallbackResources = [
+  {
+    title: "Fiziologia plantelor - notite de curs",
+    type: "PDF",
+    details: "Rezumat din capitolul despre fotosinteza si gestionarea apei la plante.",
+    link: "https://en.wikipedia.org/wiki/Plant_physiology"
+  },
+  {
+    title: "Ghid rapid de udare",
+    type: "fisa",
+    details: "Schema de udare pentru plante de apartament in functie de sezon si lumina.",
+    link: "https://www.rhs.org.uk/plants/types/houseplants/watering-houseplants"
+  },
+  {
+    title: "Calendar de repicare 2024",
+    type: "tabel",
+    details: "Lunar, ce plante suportă repicare si recomandari de substrat.",
+    link: "https://www.gardenersworld.com/how-to/grow-plants/repotting/"
+  }
 ];
 
 function Header() {
@@ -100,7 +115,7 @@ function ObservationList({ observations }) {
   );
 }
 
-function ResourceList() {
+function ResourceList({ resources, onSelect }) {
   return (
     <section className="panel resources">
       <div className="section-head">
@@ -114,9 +129,9 @@ function ResourceList() {
               <strong>{res.title}</strong>
               <p className="label">{res.type}</p>
             </div>
-            <a className="link" href={res.link}>
+            <button className="link" type="button" onClick={() => onSelect(res)}>
               Deschide
-            </a>
+            </button>
           </li>
         ))}
       </ul>
@@ -141,7 +156,7 @@ function AddObservation({ onAdd }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.plant || !form.date || !form.focus || !form.notes) return;
-    onAdd({ ...form, id: Date.now() });
+    onAdd({ ...form });
     setForm({ plant: "", status: "in crestere", focus: "", notes: "", date: "" });
   };
 
@@ -193,11 +208,64 @@ function AddObservation({ onAdd }) {
   );
 }
 
-function App() {
-  const [observations, setObservations] = React.useState(initialObservations);
+function ResourceModal({ resource, onClose }) {
+  if (!resource) return null;
 
-  const handleAdd = (entry) => {
-    setObservations((prev) => [entry, ...prev]);
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <div>
+            <p className="label">{resource.type}</p>
+            <h3>{resource.title}</h3>
+          </div>
+          <button type="button" className="close" onClick={onClose}>
+            Inchide
+          </button>
+        </div>
+        <p className="notes">{resource.details}</p>
+        {resource.link && (
+          <a className="link" href={resource.link} target="_blank" rel="noreferrer">
+            Deschide sursa
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [observations, setObservations] = React.useState([]);
+  const [resources, setResources] = React.useState(fallbackResources);
+  const [selectedResource, setSelectedResource] = React.useState(null);
+
+  React.useEffect(() => {
+    fetch("/api/observations")
+      .then((res) => res.json())
+      .then((payload) => setObservations(payload.data || fallbackObservations))
+      .catch(() => setObservations(fallbackObservations));
+
+    fetch("/api/resources")
+      .then((res) => res.json())
+      .then((payload) => setResources(payload.data || fallbackResources))
+      .catch(() => setResources(fallbackResources));
+  }, []);
+
+  const handleAdd = async (entry) => {
+    try {
+      const res = await fetch("/api/observations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(entry)
+      });
+      if (!res.ok) throw new Error("Request failed");
+      const payload = await res.json();
+      const saved = payload.data || { ...entry, id: Date.now() };
+      setObservations((prev) => [saved, ...prev]);
+    } catch (err) {
+      console.error("Nu pot trimite catre backend, adaug local.", err);
+      setObservations((prev) => [{ ...entry, id: Date.now() }, ...prev]);
+    }
   };
 
   return (
@@ -206,7 +274,8 @@ function App() {
       <Stats observations={observations} />
       <ObservationList observations={observations} />
       <AddObservation onAdd={handleAdd} />
-      <ResourceList />
+      <ResourceList resources={resources} onSelect={setSelectedResource} />
+      <ResourceModal resource={selectedResource} onClose={() => setSelectedResource(null)} />
     </main>
   );
 }

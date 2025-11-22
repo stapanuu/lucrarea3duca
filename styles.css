@@ -191,6 +191,13 @@ h3 {
   font-weight: 600;
 }
 
+button.link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
 .form form {
   display: grid;
   gap: 10px;
@@ -238,4 +245,38 @@ button {
     flex-direction: column;
     align-items: flex-start;
   }
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 32, 61, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 20;
+}
+
+.modal {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 40px rgba(10, 24, 48, 0.25);
+  max-width: 520px;
+  width: min(520px, 100%);
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.modal .close {
+  background: #eff3f8;
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 8px 10px;
 }
